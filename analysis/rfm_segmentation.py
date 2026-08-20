@@ -254,6 +254,37 @@ def activity_duration(df):
     return segments
 
 
+def analyse_returns(path=DATA_PATH):
+    """Return rates, computed from negative quantities.
+
+    Reloads the raw file deliberately: load_data() strips negative quantities
+    because they cannot contribute to RFM, but those same rows *are* the return
+    records, so this analysis needs them back.
+    """
+    df = pd.read_csv(path, encoding="ISO-8859-1")
+    df.columns = df.columns.str.strip()
+
+    returned_items = df[df["Quantity"] < 0]
+
+    total_orders = df["InvoiceNo"].nunique()
+    orders_with_returns = returned_items["InvoiceNo"].nunique()
+    returns_percentage = (orders_with_returns / total_orders) * 100
+    print(f"\nOrders containing a return or refund: {returns_percentage:.2f}%")
+
+    returns_by_product = returned_items.groupby("Description")["InvoiceNo"].count()
+    orders_by_product = df.groupby("Description")["InvoiceNo"].count()
+
+    return_rate = ((returns_by_product / orders_by_product) * 100).dropna()
+    return_rate = return_rate.sort_values(ascending=False)
+
+    print("\nHighest return rates by product:")
+    print(return_rate.head(10))
+
+    return_rate.to_csv("return_rate_by_category.csv", header=["ReturnRate"])
+    print("\nSaved return_rate_by_category.csv")
+    return return_rate
+
+
 # ------------------------------------------------------------------------- main
 
 def main():
@@ -266,6 +297,7 @@ def main():
 
     explore(df)
     activity_duration(df)
+    analyse_returns()
 
 
 if __name__ == "__main__":

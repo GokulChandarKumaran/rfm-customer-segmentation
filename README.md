@@ -62,21 +62,33 @@ repaired and the file verified to parse. **The analysis and logic are unchanged*
 but the code has not been re-executed end to end against the source data, so treat
 it as a faithful reconstruction rather than a byte-exact original.
 
-### 2. Sections of the original coursework were deliberately excluded
+### 2. Some sections run on generated inputs — separated, not hidden
 
-The submitted notebook also contained analysis of payment methods, discounting,
-product profit, and customer-feedback sentiment. Those sections generated their
-inputs at random:
+The original submission also covered payment methods, product profit, and
+customer-feedback sentiment. The source dataset has only eight columns —
+`InvoiceNo, StockCode, Description, Quantity, InvoiceDate, UnitPrice,
+CustomerID, Country` — so it contains **no payment method, no cost price, and no
+feedback**. Those sections manufactured the missing fields:
 
 ```python
-payment_methods = ['Credit card', 'Debit card', 'Cash']
 random_payment_methods = [random.choice(payment_methods) for _ in customer_ids]
-order_amounts = [random.uniform(10, 500) for _ in customer_ids]
+df['CostUnitPrice'] = df['UnitPrice'] * (1 - np.random.uniform(0, 0.1, size=...))
 ```
 
-No payment, discount, or feedback data exists in the source dataset. Any pattern
-found in those sections is an artefact of the random number generator, so they are
-not reproduced here. Everything in this repository runs on the real data.
+They are reproduced **in full** in
+[`analysis/appendix_generated_inputs.py`](analysis/appendix_generated_inputs.py),
+kept separate from the real analysis and labelled at every step. Read that file
+for the specifics; in short, a payment-method chart built from
+`random.choice()` over three options converges to ~33.3% each by the law of
+large numbers, so it describes the random number generator rather than any
+customer behaviour.
+
+The mechanics in those sections — the group-bys, the TextBlob usage, the
+plotting — are correct. The inputs simply could not answer the question asked.
+
+**Everything in `rfm_segmentation.py` runs on the real data**, including the
+return-rate analysis, which is genuine: negative `Quantity` values in this
+dataset really do encode returns.
 
 ---
 
@@ -86,11 +98,25 @@ Analysis and implementation by **Gokul Chandar Kumaran**. The written report for
 the original coursework submission was authored by a project partner and is not
 included here.
 
+## Output figures
+
+Charts produced by the original run, extracted from the submitted notebook:
+
+| | |
+|---|---|
+| ![Elbow / clustering](figures/rfm-p05-1.png) | ![Segments](figures/rfm-p06-1.png) |
+| ![RFM distributions](figures/rfm-p06-2.png) | ![RFM heatmap](figures/rfm-p09-1.png) |
+| ![Orders per customer](figures/rfm-p11-1.png) | ![Temporal patterns](figures/rfm-p12-1.png) |
+
+All 14 figures are in [`figures/`](figures).
+
 ## Layout
 
 ```
 analysis/
-  rfm_segmentation.py    full pipeline: load, RFM, cluster, visualise, profile
+  rfm_segmentation.py            real analysis: RFM, clustering, EDA, returns
+  appendix_generated_inputs.py   original sections whose inputs were generated
+figures/                         charts from the original run
 ```
 
 ## Data
